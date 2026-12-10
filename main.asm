@@ -19,6 +19,11 @@ thermal_lamp_masks:
         dw 0000010111000001b, 0000000010000000b  ; LT5
 THERMAL_LAMP_COUNT equ ($ - thermal_lamp_masks) / 4
 
+; Each row contains the lower and upper thresholds and both lamp masks.
+vibration_lamp_ranges:
+        dw 0BAh, 1A3h, 0001000000000000b, 0010000000000000b
+        dw 174h, 2F2h, 0100000000000000b, 1000000000000000b
+
 section .bss
 adc_samples: resw ADC_CHANNEL_COUNT     ; One sample per ADC channel
 
@@ -78,6 +83,26 @@ _start:                                 ; Program entry point
         inc esi                         ; Advance to the next channel
         cmp esi, ADC_CHANNEL_COUNT      ; Check if all channels were read
         jb .next_adc_channel            ; Read the remaining channels
+
+        xor bx, bx                      ; Start with all vibration lamps off
+        xor esi, esi                    ; Start with the first sample
+.next_vibration_sample:
+        mov ax, word [adc_samples + esi * 2]
+        mov edi, esi                    ; Copy the channel index
+        shr edi, 1                      ; Get the group index
+        cmp ax, word [vibration_lamp_ranges + edi * 8]
+        jb .advance_vibration_sample    ; Skip samples below the lower threshold
+        cmp ax, word [vibration_lamp_ranges + edi * 8 + 2]
+        ja .high_vibration              ; Select the high-range lamp
+        or bx, word [vibration_lamp_ranges + edi * 8 + 4]
+        jmp .advance_vibration_sample
+.high_vibration:
+        or bx, word [vibration_lamp_ranges + edi * 8 + 6]
+.advance_vibration_sample:
+        inc esi                         ; Advance to the next sample
+        cmp esi, ADC_CHANNEL_COUNT      ; Check if all samples were processed
+        jb .next_vibration_sample
+        mov ax, bx                      ; Put the vibration lamp word in AX
 
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
