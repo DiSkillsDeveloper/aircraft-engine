@@ -9,6 +9,17 @@ global _start
 %define ADC_VALUE_MASK   0000001111111111b
 %define ADC_CHANNEL_COUNT 4
 
+%define VIBRATION_LAMP_1 0001000000000000b
+%define VIBRATION_LAMP_2 0010000000000000b
+%define VIBRATION_LAMP_3 0100000000000000b
+%define VIBRATION_LAMP_4 1000000000000000b
+%define SOUND_ENABLE_MASK 0000100000000000b
+
+%define DAC_CODE_LOW    1E6h
+%define DAC_CODE_MEDIUM 2CDh
+%define DAC_CODE_HIGH   3B3h
+%define DAC_CODE_MAX    3FFh
+
 section .data
 ; Each row contains a sensor mask and the corresponding lamp mask.
 thermal_lamp_masks:
@@ -21,8 +32,8 @@ THERMAL_LAMP_COUNT equ ($ - thermal_lamp_masks) / 4
 
 ; Each row contains the lower and upper thresholds and both lamp masks.
 vibration_lamp_ranges:
-        dw 0BAh, 1A3h, 0001000000000000b, 0010000000000000b
-        dw 174h, 2F2h, 0100000000000000b, 1000000000000000b
+        dw 0BAh, 1A3h, VIBRATION_LAMP_1, VIBRATION_LAMP_2
+        dw 174h, 2F2h, VIBRATION_LAMP_3, VIBRATION_LAMP_4
 
 section .bss
 adc_samples: resw ADC_CHANNEL_COUNT     ; One sample per ADC channel
@@ -104,6 +115,25 @@ _start:                                 ; Program entry point
         jb .next_vibration_sample
         mov ax, bx                      ; Put the vibration lamp word in AX
 
+        test ax, ax                     ; Check whether any lamp is on
+        jz .dac_word_ready             ; Keep the DAC and sound bits clear
+        mov dx, DAC_CODE_MAX            ; Use the maximum for both groups
+        test ax, VIBRATION_LAMP_1 | VIBRATION_LAMP_2
+        jz .single_vibration_group
+        test ax, VIBRATION_LAMP_3 | VIBRATION_LAMP_4
+        jnz .set_sound_output
+.single_vibration_group:
+        mov dx, DAC_CODE_HIGH           ; Check for the highest active range
+        test ax, VIBRATION_LAMP_4
+        jnz .set_sound_output
+        mov dx, DAC_CODE_MEDIUM
+        test ax, VIBRATION_LAMP_2 | VIBRATION_LAMP_3
+        jnz .set_sound_output
+        mov dx, DAC_CODE_LOW
+.set_sound_output:
+        or ax, dx                       ; Add the DAC code
+        or ax, SOUND_ENABLE_MASK        ; Enable the sound output
+.dac_word_ready:
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
         int 80h                         ; Invoke the system call
