@@ -7,6 +7,7 @@ global _start
 %define ADC_START_MASK   0000000000000100b
 %define ADC_READY_MASK   0000010000000000b
 %define ADC_VALUE_MASK   0000001111111111b
+%define ADC_CHANNEL_COUNT 4
 
 section .data
 ; Each row contains a sensor mask and the corresponding lamp mask.
@@ -19,7 +20,7 @@ thermal_lamp_masks:
 THERMAL_LAMP_COUNT equ ($ - thermal_lamp_masks) / 4
 
 section .bss
-adc_samples: resw 4                      ; One sample per ADC channel
+adc_samples: resw ADC_CHANNEL_COUNT     ; One sample per ADC channel
 
 section .text
 delay250us:                             ; Delay subroutine
@@ -54,9 +55,13 @@ _start:                                 ; Program entry point
 .advance_thermal_lamp:
         add esi, 4                      ; Move to the next mask pair
         loop .next_thermal_lamp         ; Check the remaining lamps
+
+        xor esi, esi                    ; Start with channel 0
+.next_adc_channel:
         mov ax, bx                      ; Put the lamp word in AX
+        or ax, si                       ; Add the channel number
         mov dx, ADC_CONTROL_PORT        ; Select the ADC control port
-        call port_out                   ; Select channel 0 and update the lamps
+        call port_out                   ; Select the channel and update the lamps
         call delay250us                 ; Wait for the multiplexer to settle
         or ax, ADC_START_MASK           ; Set the ADC start bit
         call port_out                   ; Write the rising edge
@@ -69,7 +74,10 @@ _start:                                 ; Program entry point
         test ax, ADC_READY_MASK         ; Check the ready bit
         jz .wait_adc                    ; Wait until conversion is complete
         and ax, ADC_VALUE_MASK          ; Keep the 10-bit sample
-        mov word [adc_samples], ax      ; Store the channel 0 sample
+        mov word [adc_samples + esi * 2], ax ; Store the current channel sample
+        inc esi                         ; Advance to the next channel
+        cmp esi, ADC_CHANNEL_COUNT      ; Check if all channels were read
+        jb .next_adc_channel            ; Read the remaining channels
 
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
