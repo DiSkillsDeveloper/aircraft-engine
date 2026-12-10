@@ -37,7 +37,7 @@ vibration_lamp_ranges:
         dw 174h, 2F2h, VIBRATION_LAMP_3, VIBRATION_LAMP_4
 
 section .bss
-adc_samples resw ADC_CHANNEL_COUNT              ; One sample per ADC channel
+adc_samples: resw ADC_CHANNEL_COUNT             ; One sample per ADC channel
 
 section .text
 delay250us:                                     ; Delay subroutine
@@ -80,6 +80,7 @@ _start:                                         ; Program entry point
         or ax, si                               ; Add the channel number
         mov dx, ADC_CONTROL_PORT                ; Select the ADC control port
         call port_out                           ; Select the channel and update the lamps
+
         call delay250us                         ; Wait for the multiplexer to settle
         or ax, ADC_START_MASK                   ; Set the ADC start bit
         call port_out                           ; Write the rising edge
@@ -91,8 +92,10 @@ _start:                                         ; Program entry point
         call port_in                            ; Read the ADC status and sample
         test ax, ADC_READY_MASK                 ; Check the ready bit
         jz .wait_adc                            ; Wait until conversion is complete
+
         and ax, ADC_VALUE_MASK                  ; Keep the 10-bit sample
         mov word [adc_samples + esi * 2], ax    ; Store the current channel sample
+
         inc esi                                 ; Advance to the next channel
         cmp esi, ADC_CHANNEL_COUNT              ; Check if all channels were read
         jb .next_adc_channel                    ; Read the remaining channels
@@ -115,10 +118,11 @@ _start:                                         ; Program entry point
         inc esi                                 ; Advance to the next sample
         cmp esi, ADC_CHANNEL_COUNT              ; Check if all samples were processed
         jb .next_vibration_sample
-        mov ax, bx                              ; Put the vibration lamp word in AX
 
+        mov ax, bx                              ; Put the vibration lamp word in AX
         test ax, ax                             ; Check whether any lamp is on
         jz .dac_word_ready                      ; Keep the DAC and sound bits clear
+
         mov dx, DAC_CODE_MAX                    ; Use the maximum for both groups
         test ax, VIBRATION_LAMP_1 | VIBRATION_LAMP_2
         jz .single_vibration_group
@@ -138,6 +142,7 @@ _start:                                         ; Program entry point
 .dac_word_ready:
         mov dx, DAC_CONTROL_PORT                ; Select the DAC control port
         call port_out                           ; Write the DAC and alarm word
+
         or ax, DAC_START_MASK                   ; Set the DAC start bit
         call port_out                           ; Write the rising edge
         and ax, ~DAC_START_MASK                 ; Clear the DAC start bit
