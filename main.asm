@@ -4,6 +4,16 @@ global _start
 %define ADC_CONTROL_PORT 302h
 %define DAC_CONTROL_PORT 303h
 
+section .data
+; Each row contains a sensor mask and the corresponding lamp mask.
+thermal_lamp_masks:
+        dw 0000011000000011b, 0000000000001000b  ; LT1
+        dw 0000000000111100b, 0000000000010000b  ; LT2
+        dw 0000011100110000b, 0000000000100000b  ; LT3
+        dw 0000010011111000b, 0000000001000000b  ; LT4
+        dw 0000010111000001b, 0000000010000000b  ; LT5
+THERMAL_LAMP_COUNT equ ($ - thermal_lamp_masks) / 4
+
 section .text
 delay250us:                             ; Delay subroutine
         push ecx                        ; Save ECX
@@ -24,6 +34,20 @@ _start:                                 ; Program entry point
 
         mov dx, THERMAL_PORT            ; Select the thermal sensor port
         call port_in                    ; Read the sensor word into AX
+
+        xor bx, bx                      ; Start with all lamps off
+        mov esi, thermal_lamp_masks     ; Point to the first mask pair
+        mov ecx, THERMAL_LAMP_COUNT     ; Set the number of lamps
+.next_thermal_lamp:
+        mov dx, ax                      ; Copy the sensor word
+        and dx, word [esi]              ; Keep only the sensors for this lamp
+        cmp dx, word [esi]              ; Check if all selected sensors are active
+        jne .advance_thermal_lamp       ; Skip the lamp if any sensor is inactive
+        or bx, word [esi + 2]           ; Set the lamp bit
+.advance_thermal_lamp:
+        add esi, 4                      ; Move to the next mask pair
+        loop .next_thermal_lamp         ; Check the remaining lamps
+        mov ax, bx                      ; Put the lamp word in AX
 
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
