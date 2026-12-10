@@ -1,9 +1,12 @@
 global _start
 
 %define THERMAL_PORT     300h
+%define ADC_PORT         301h
 %define ADC_CONTROL_PORT 302h
 %define DAC_CONTROL_PORT 303h
 %define ADC_START_MASK   0000000000000100b
+%define ADC_READY_MASK   0000010000000000b
+%define ADC_VALUE_MASK   0000001111111111b
 
 section .data
 ; Each row contains a sensor mask and the corresponding lamp mask.
@@ -14,6 +17,9 @@ thermal_lamp_masks:
         dw 0000010011111000b, 0000000001000000b  ; LT4
         dw 0000010111000001b, 0000000010000000b  ; LT5
 THERMAL_LAMP_COUNT equ ($ - thermal_lamp_masks) / 4
+
+section .bss
+adc_samples: resw 4                      ; One sample per ADC channel
 
 section .text
 delay250us:                             ; Delay subroutine
@@ -56,6 +62,14 @@ _start:                                 ; Program entry point
         call port_out                   ; Write the rising edge
         and ax, ~ADC_START_MASK         ; Clear the ADC start bit
         call port_out                   ; Write the falling edge
+
+        mov dx, ADC_PORT                ; Select the ADC input port
+.wait_adc:
+        call port_in                    ; Read the ADC status and sample
+        test ax, ADC_READY_MASK         ; Check the ready bit
+        jz .wait_adc                    ; Wait until conversion is complete
+        and ax, ADC_VALUE_MASK          ; Keep the 10-bit sample
+        mov word [adc_samples], ax      ; Store the channel 0 sample
 
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
