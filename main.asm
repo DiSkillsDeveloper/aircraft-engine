@@ -1,5 +1,8 @@
 global _start
 
+%define ADC_CONTROL_PORT 302h
+%define DAC_CONTROL_PORT 303h
+
 section .text
 delay250us:                             ; Delay subroutine
         push ecx                        ; Save ECX
@@ -12,6 +15,12 @@ delay250us:                             ; Delay subroutine
 
 section .text
 _start:                                 ; Program entry point
+        xor ax, ax                      ; Clear the output word
+        mov dx, ADC_CONTROL_PORT        ; Select the ADC control port
+        call port_out                   ; Clear the ADC and thermal outputs
+        mov dx, DAC_CONTROL_PORT        ; Select the DAC control port
+        call port_out                   ; Clear the DAC and alarm outputs
+
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
         int 80h                         ; Invoke the system call
