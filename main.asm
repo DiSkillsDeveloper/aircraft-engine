@@ -48,6 +48,9 @@ _start:                                 ; Program entry point
         add esi, 4                      ; Move to the next mask pair
         loop .next_thermal_lamp         ; Check the remaining lamps
         mov ax, bx                      ; Put the lamp word in AX
+        mov dx, ADC_CONTROL_PORT        ; Select the ADC control port
+        call port_out                   ; Select channel 0 and update the lamps
+        call delay250us                 ; Wait for the multiplexer to settle
 
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
