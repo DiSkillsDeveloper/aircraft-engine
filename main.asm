@@ -8,6 +8,7 @@ global _start
 %define ADC_READY_MASK   0000010000000000b
 %define ADC_VALUE_MASK   0000001111111111b
 %define ADC_CHANNEL_COUNT 4
+%define DAC_START_MASK   0000010000000000b
 
 %define VIBRATION_LAMP_1 0001000000000000b
 %define VIBRATION_LAMP_2 0010000000000000b
@@ -134,6 +135,13 @@ _start:                                 ; Program entry point
         or ax, dx                       ; Add the DAC code
         or ax, SOUND_ENABLE_MASK        ; Enable the sound output
 .dac_word_ready:
+        mov dx, DAC_CONTROL_PORT        ; Select the DAC control port
+        call port_out                   ; Write the DAC and alarm word
+        or ax, DAC_START_MASK           ; Set the DAC start bit
+        call port_out                   ; Write the rising edge
+        and ax, ~DAC_START_MASK         ; Clear the DAC start bit
+        call port_out                   ; Write the falling edge
+
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
         int 80h                         ; Invoke the system call
