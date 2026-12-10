@@ -57,6 +57,7 @@ _start:                                 ; Program entry point
         mov dx, DAC_CONTROL_PORT        ; Select the DAC control port
         call port_out                   ; Clear the DAC and alarm outputs
 
+.poll_cycle:
         mov dx, THERMAL_PORT            ; Select the thermal sensor port
         call port_in                    ; Read the sensor word into AX
 
@@ -142,9 +143,7 @@ _start:                                 ; Program entry point
         and ax, ~DAC_START_MASK         ; Clear the DAC start bit
         call port_out                   ; Write the falling edge
 
-        mov eax, 1                      ; Select the exit system call
-        mov ebx, 0                      ; Set the exit status to zero
-        int 80h                         ; Invoke the system call
+        jmp .poll_cycle                 ; Start the next polling cycle
 
 ; DX = port address, AX = port value (little-endian words).
 port_out:                               ; Write a simulated port record
