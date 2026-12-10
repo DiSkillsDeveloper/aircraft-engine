@@ -1,5 +1,6 @@
 global _start
 
+%define THERMAL_PORT     300h
 %define ADC_CONTROL_PORT 302h
 %define DAC_CONTROL_PORT 303h
 
@@ -21,6 +22,9 @@ _start:                                 ; Program entry point
         mov dx, DAC_CONTROL_PORT        ; Select the DAC control port
         call port_out                   ; Clear the DAC and alarm outputs
 
+        mov dx, THERMAL_PORT            ; Select the thermal sensor port
+        call port_in                    ; Read the sensor word into AX
+
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
         int 80h                         ; Invoke the system call
@@ -37,4 +41,22 @@ port_out:                               ; Write a simulated port record
         int 80h                         ; Write the record
         add esp, 4                      ; Drop the record from the stack
         popad                           ; Restore the registers
+        ret                             ; Return to the caller
+
+; DX = port address. Returns the next little-endian word in AX.
+port_in:                                ; Read a simulated port value
+        push ebx                        ; Save EBX
+        push ecx                        ; Save ECX
+        push edx                        ; Save the port address
+        xor ax, ax                      ; Clear the input word
+        push ax                         ; Put the input buffer on the stack
+        mov eax, 3                      ; Select the read system call
+        mov ebx, 0                      ; Select stdin
+        mov ecx, esp                    ; Point to the input buffer
+        mov edx, 2                      ; Set the input size in bytes
+        int 80h                         ; Read the input word
+        pop ax                          ; Load the input word
+        pop edx                         ; Restore the port address
+        pop ecx                         ; Restore ECX
+        pop ebx                         ; Restore EBX
         ret                             ; Return to the caller
