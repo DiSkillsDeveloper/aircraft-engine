@@ -3,6 +3,7 @@ global _start
 %define THERMAL_PORT     300h
 %define ADC_CONTROL_PORT 302h
 %define DAC_CONTROL_PORT 303h
+%define ADC_START_MASK   0000000000000100b
 
 section .data
 ; Each row contains a sensor mask and the corresponding lamp mask.
@@ -51,6 +52,10 @@ _start:                                 ; Program entry point
         mov dx, ADC_CONTROL_PORT        ; Select the ADC control port
         call port_out                   ; Select channel 0 and update the lamps
         call delay250us                 ; Wait for the multiplexer to settle
+        or ax, ADC_START_MASK           ; Set the ADC start bit
+        call port_out                   ; Write the rising edge
+        and ax, ~ADC_START_MASK         ; Clear the ADC start bit
+        call port_out                   ; Write the falling edge
 
         mov eax, 1                      ; Select the exit system call
         mov ebx, 0                      ; Set the exit status to zero
