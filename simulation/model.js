@@ -46,6 +46,12 @@
   };
 
   const vibrationPresets = [300, 600, 550, 900];
+  const incidentStages = [
+    {heatLamps: [], vibration: [199, 200, 399, 0]},
+    {heatLamps: [1, 2], vibration: [450, 451, 810, 811]},
+    {heatLamps: [1], vibration: [199, 0, 810, 0]},
+    {heatLamps: [], vibration: [140, 120, 230, 200]},
+  ];
   const byId = (id) => document.getElementById(id);
   const hex = (value, width) => value.toString(16).toUpperCase().padStart(width, '0') + 'h';
 
@@ -195,15 +201,19 @@
   }
 
   function setupScenarios(temperatureInputs, vibrationSensors, readTemperature) {
+    const incidentButton = byId('incident-scenario');
+    const incidentName = incidentButton.textContent;
+    let nextIncidentStage;
+
     const updateTemperatureControls = mountScenarioControls(byId('heat-tests'), 'ЛТ',
       temperatureGroups.length, (selection) => {
-        const hot = new Set(temperatureGroups.filter((_, index) => selection[index]).flat());
-        temperatureInputs.forEach((input, index) => { input.checked = hot.has(index + 1); });
-        updateTemperatureControls(temperatureLampStates(readTemperature()), selection);
+        stopIncident();
+        applyTemperaturePreset(selection);
       });
 
     const updateVibrationControls = mountScenarioControls(byId('vibration-tests'), 'ЛВ',
       vibrationPresets.length, (selection) => {
+        stopIncident();
         for (let start = 0; start < channelCount; start += channelsPerGroup) {
           const preset = vibrationPresets.slice(start, start + channelsPerGroup)
             .filter((_, offset) => selection[start + offset]);
@@ -213,6 +223,25 @@
         }
         syncVibrationScenarios();
       });
+
+    function stopIncident() {
+      nextIncidentStage = undefined;
+      incidentButton.textContent = incidentName;
+    }
+
+    function applyTemperaturePreset(selection) {
+      const hot = new Set(temperatureGroups.filter((_, index) => selection[index]).flat());
+      temperatureInputs.forEach((input, index) => { input.checked = hot.has(index + 1); });
+      updateTemperatureControls(temperatureLampStates(readTemperature()), selection);
+    }
+
+    function applyInputs(heatLamps, speeds) {
+      applyTemperaturePreset(temperatureGroups.map((_, index) => heatLamps.includes(index + 1)));
+      vibrationSensors.forEach(({input, slider}, index) => {
+        input.value = slider.value = speeds[index] ?? 0;
+      });
+      syncVibrationScenarios();
+    }
 
     function syncTemperatureScenarios() {
       updateTemperatureControls(temperatureLampStates(readTemperature()));
@@ -229,16 +258,35 @@
       updateVibrationControls(active);
     }
 
-    byId('temperature').addEventListener('change', syncTemperatureScenarios);
-    byId('vibration').addEventListener('input', syncVibrationScenarios);
-    byId('normal-scenario').addEventListener('click', () => {
-      temperatureInputs.forEach((input) => { input.checked = false; });
-      vibrationSensors.forEach(({input, slider}) => { input.value = slider.value = 0; });
+    byId('temperature').addEventListener('change', () => {
+      stopIncident();
       syncTemperatureScenarios();
+    });
+    byId('vibration').addEventListener('input', () => {
+      stopIncident();
       syncVibrationScenarios();
+    });
+    byId('normal-scenario').addEventListener('click', () => {
+      stopIncident();
+      applyInputs([], []);
+    });
+    incidentButton.addEventListener('click', () => {
+      if (nextIncidentStage !== undefined) {
+        stopIncident();
+        return;
+      }
+      nextIncidentStage = 0;
+      incidentButton.textContent = 'Отменить сценарий';
     });
     syncTemperatureScenarios();
     syncVibrationScenarios();
+
+    return function applyNextIncidentStage() {
+      if (nextIncidentStage === undefined) return;
+      const {heatLamps, vibration} = incidentStages[nextIncidentStage];
+      applyInputs(heatLamps, vibration);
+      nextIncidentStage = (nextIncidentStage + 1) % incidentStages.length;
+    };
   }
 
   function createFlowView() {
@@ -375,7 +423,7 @@
     const sound = createSoundPanel();
 
     const readTemperature = () => temperatureInputs.map((input) => input.checked);
-    setupScenarios(temperatureInputs, vibrationSensors, readTemperature);
+    const applyNextIncidentStage = setupScenarios(temperatureInputs, vibrationSensors, readTemperature);
 
     let running = false;
     let timer;
@@ -415,6 +463,7 @@
     function advance() {
       try {
         if (!cycle) {
+          applyNextIncidentStage();
           vibrationSensors.forEach(readVibration);
           cycle = simulateCycle(readTemperature());
           stepNumber = 0;

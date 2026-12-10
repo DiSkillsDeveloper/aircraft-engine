@@ -93,10 +93,10 @@
   .thermometer input:checked ~ .therm-state .normal,
   .thermometer input:not(:checked) ~ .therm-state .hot { display: none; }
   .sensor-legend { display: block; margin-top: 7px; font-size: 12px; }
-  .scenario-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-  .scenario-top { justify-content: space-between; gap: 6px 12px; margin-bottom: 12px; }
-  .scenario-top h2 { margin: 0; }
-  .scenario-top button {
+  .scenario-top { margin-bottom: 12px; }
+  .scenario-top h2 { margin: 0 0 6px; }
+  .scenario-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+  .scenario-actions button {
     min-height: 30px; padding: 4px 9px; border-radius: 16px; font-size: 12px;
     background: var(--pale); color: var(--forest);
   }
