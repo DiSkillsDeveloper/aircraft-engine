@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Контроль авиационного двигателя, автономная модель</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="model.css">
+  <!-- Classic scripts also work when this page is opened directly from disk. -->
+  <script src="model-core.js" defer></script>
+  <script src="model.js" defer></script>
+</head>
+<body>
+<main aria-label="Контроль авиационного двигателя">
+  <div class="grid">
+    <section class="card flow-card" aria-labelledby="flow-title">
+      <h2 id="flow-title">Алгоритм</h2>
+      <div class="flow-controls">
+        <button id="run" type="button" aria-pressed="false">Пуск</button>
+        <button id="step" type="button">Шаг</button>
+        <label>Темп
+          <select id="pace">
+            <option value="10">Быстрый</option>
+            <option value="35" selected>Обычный</option>
+            <option value="250">Медленный</option>
+          </select>
+        </label>
+      </div>
+      <p class="flow-error" id="flow-error" role="alert" hidden></p>
+      <div class="flow-meta">
+        <small id="flow-position">Шаг 0</small>
+        <small class="flow-channel" id="flow-channel" hidden></small>
+      </div>
+      <div class="flow-chart" id="flow-chart">
+        <div class="flow-step" data-phase="temperature">
+          <strong>Чтение термодатчиков</strong>
+        </div>
+        <div class="flow-loop">
+          <div class="flow-step" data-phase="channel">
+            <strong>Выбор канала</strong>
+            <div class="flow-substeps">
+              <small>Задержка мультиплексора 250&nbsp;мкс</small>
+            </div>
+          </div>
+          <div class="flow-step">
+            <strong>Импульс АЦП</strong>
+            <div class="flow-substeps">
+              <span data-phase="adc-start">1 / запуск</span>
+              <span data-phase="adc-reset">0 / сброс</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <strong>Опрос АЦП</strong>
+            <div class="flow-substeps">
+              <span data-phase="adc-wait">Ожидание</span>
+              <span data-phase="adc-read">Чтение</span>
+            </div>
+          </div>
+          <div class="flow-step flow-decision" data-phase="channel-check">
+            <strong>Все каналы опрошены?</strong>
+          </div>
+          <div class="flow-return" title="Нет, вернуться к выбору канала"><small>Нет</small></div>
+        </div>
+        <small class="flow-yes">Да</small>
+        <div class="flow-step" data-phase="alarm">
+          <strong>Расчет оповещения</strong>
+        </div>
+        <div class="flow-step" data-phase="output">
+          <strong>Запись управляющего слова</strong>
+        </div>
+        <div class="flow-step">
+          <strong>Импульс ЦАП</strong>
+          <div class="flow-substeps">
+            <span data-phase="dac-start">1 / запуск</span>
+            <span data-phase="dac-reset">0 / сброс</span>
+          </div>
+        </div>
+        <small class="flow-restart">Следующий цикл</small>
+      </div>
+    </section>
+
+    <div class="column dashboard-sensors">
+      <section class="card alarm-card">
+        <h2>Оповещение</h2>
+        <div class="alert-groups">
+          <div>
+            <small class="group-label">Перегрев</small>
+            <div class="lamps heat" id="heat-lamps"></div>
+          </div>
+          <div>
+            <small class="group-label">Вибрация</small>
+            <div class="lamps" id="vibration-lamps"></div>
+          </div>
+        </div>
+        <div class="sound" id="sound-panel">
+          <div class="sound-status">
+            <button class="sound-toggle" id="sound-toggle" type="button"
+                    aria-label="Звук" aria-pressed="true" title="Отключить звук">
+              <span class="sound-waves" aria-hidden="true"></span>
+            </button>
+            <h3 id="sound-state">Звук включён</h3>
+          </div>
+          <dl class="sound-values">
+            <div><dt>Код ЦАП</dt><dd class="data" id="dac-code">000h / 0</dd></div>
+            <div><dt>Выход ЦАП</dt><dd class="data" id="dac-voltage">8.000 В</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="card temperature-card">
+        <h2>Термодатчики</h2>
+        <div class="thermometers" id="temperature"></div>
+        <small class="sensor-legend">0 - норма, 1 - превышение порога</small>
+      </section>
+
+      <section class="card vibration-card">
+        <div class="vibration-heading">
+          <h2>Датчики вибрации</h2>
+          <small>Диапазон 0...1100 мкм/с</small>
+        </div>
+        <div class="vibration-rack" id="vibration"></div>
+      </section>
+    </div>
+
+    <aside class="column left-sidebar" aria-label="Порты УСО и сценарии">
+      <section class="card" aria-labelledby="ports-title">
+        <div class="ports-heading">
+          <h2 id="ports-title">Порты УСО</h2>
+          <small class="reserve-key reserved">Резерв</small>
+        </div>
+        <div class="ports" id="ports"></div>
+      </section>
+
+      <section class="card" id="scenarios" aria-labelledby="scenario-heading">
+        <div class="scenario-top">
+          <h2 id="scenario-heading">Сценарии</h2>
+          <button type="button" id="normal-scenario">Норма</button>
+        </div>
+        <div class="scenario-row" id="heat-tests" role="group" aria-labelledby="heat-scenario">
+          <small id="heat-scenario">Перегрев</small>
+        </div>
+        <div class="scenario-row" id="vibration-tests" role="group" aria-labelledby="vibration-scenario">
+          <small id="vibration-scenario">Вибрация</small>
+        </div>
+      </section>
+    </aside>
+
+  </div>
+</main>
+
+<template id="temperature-template">
+  <label class="thermometer">
+    <input type="checkbox">
+    <span class="therm-scale" aria-hidden="true">
+      <span class="therm-tube"></span>
+      <span class="therm-bulb"></span>
+    </span>
+    <span data-name></span>
+    <span class="therm-state data" aria-hidden="true">
+      <span class="normal">0</span><span class="hot">1</span>
+    </span>
+  </label>
+</template>
+
+<template id="vibration-template">
+  <div class="vibration-sensor">
+    <div class="sensor-head">
+      <span class="pickup-mark" aria-hidden="true">
+        <span class="pickup-case"><span class="pickup-signal"></span></span>
+      </span>
+      <strong data-name></strong>
+    </div>
+    <div class="reading-screen">
+      <div class="reading-caption">
+        <small>Отсчет</small>
+        <span class="reading-value"><strong class="data" data-sample="speed">-</strong> <small>мкм/с</small></span>
+      </div>
+      <meter class="amplitude" min="0" value="0"></meter>
+    </div>
+    <div class="sensor-input">
+      <label>Ввод, мкм/с</label>
+      <div class="sensor-adjustment">
+        <input type="number" min="0" step="1" value="0">
+        <input type="range" min="0" step="1" value="0">
+      </div>
+    </div>
+    <dl class="sensor-values">
+      <div><dt>Датчик, мВ</dt><dd class="data" data-sample="sensor_mv">-</dd></div>
+      <div><dt>Вход АЦП, мВ</dt><dd class="data" data-sample="adc_mv">-</dd></div>
+      <div><dt>Код АЦП</dt><dd class="data" data-sample="code">-</dd></div>
+    </dl>
+  </div>
+</template>
+
+<template id="port-template">
+  <div class="port">
+    <strong></strong><code class="word">0000h</code>
+    <div class="port-keys"></div>
+    <div class="bits data"></div>
+  </div>
+</template>
+
+<template id="port-bit-template">
+  <div class="bit"><span></span><b>0</b></div>
+</template>
+
+<template id="lamp-template">
+  <span class="lamp"><span data-name></span><span class="lamp-state">Погашена</span></span>
+</template>
+
+<template id="scenario-template">
+  <label class="scenario-check"><input type="checkbox"><span></span></label>
+</template>
+</body>
+</html>
