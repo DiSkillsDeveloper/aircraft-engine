@@ -1,0 +1,48 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+
+start
+:Turn off the lamps and sound,
+and clear the ADC and DAC start signals;
+
+repeat
+  :Read the temperature sensor states from port 300h;
+  :Determine the states of overheat lamps 1-5;
+
+  :Select the first multiplexer channel;
+  repeat
+    :Write the channel number and the states
+    of overheat lamps 1-5 to port 302h;
+    :Wait 250 µs;
+    :Send the ADC start pulse
+    through port 302h;
+
+    repeat
+      :Read the ADC code and ready flag
+      from port 301h;
+    repeat while (Is the ADC ready?) is (No) not (Yes)
+
+    :Save the ADC code;
+    backward :Select the next channel;
+  repeat while (Have all four channels been sampled?) is (No) not (Yes)
+
+  :Compare the ADC codes with the thresholds
+  and determine the states of vibration lamps 1-4;
+
+  if (Is there a vibration alert?) then (Yes)
+    if (In both sensor groups?) then (Yes)
+      :Set the DAC code to 03FFh;
+    else (No)
+      :Compute the DAC code;
+    endif
+    :Turn on the sound;
+  else (No)
+    :Turn off the sound;
+  endif
+
+  :Write the control word to port 303h;
+  :Send the DAC start pulse through port 303h;
+repeat while
+
+@enduml

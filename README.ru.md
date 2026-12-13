@@ -1,8 +1,44 @@
 # Система контроля критических параметров авиационного двигателя
 
+[![Открыть симулятор на GitHub Pages](https://img.shields.io/badge/Demo-GitHub%20Pages-0969DA?style=flat-square&logo=github&logoColor=white)](https://diskillsdeveloper.github.io/aircraft-engine/)
+[![OpenAI Codex](https://img.shields.io/badge/AI-OpenAI%20Codex-412991?style=flat-square)](https://openai.com/codex/)
+![Vibe Coding](https://img.shields.io/badge/Vibe%20Coding-7C3AED?style=flat-square)
+[![GPL 3.0](https://img.shields.io/badge/License-GPL%203.0-2E7D32?style=flat-square)](LICENSE)
+
+[![NASM, i386](https://img.shields.io/badge/NASM-i386-174F78?style=flat-square)](main.asm)
+![HTML5](https://img.shields.io/badge/HTML5-B93819?style=flat-square&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-563D7C?style=flat-square)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+
 Проект системы реального времени для контроля перегрева и вибрации корпуса
 авиационного двигателя. Управляющая программа циклически опрашивает датчики и
 управляет девятью сигнальными лампами и звуковым устройством.
+
+В разработке использовался вайбкодинг с OpenAI Codex.
+
+## Имитационная модель
+
+Для локального запуска откройте `simulation/index.html` в браузере.
+Симулятор работает на HTML, CSS и JavaScript без сервера и внешних зависимостей.
+
+Показания датчиков можно менять вручную. Кнопка «Шаг» выполняет один шаг
+алгоритма, а «Пуск» запускает непрерывный опрос. Сценарий «Развитие аварии»
+показывает переход от первого срабатывания сигнализации к аварийному режиму
+и обратно. Интерфейс отображает разряды портов, коды АЦП и ЦАП, выходное
+напряжение ЦАП и состояния ламп.
+
+## Сборка управляющей программы
+
+Для сборки нужны NASM, GNU Make и компоновщик GNU `ld`.
+
+```sh
+make
+```
+
+Цель сборки создает исполняемый файл `main` в формате ELF32 для i386.
+Для выполнения нужен стенд с УСО и доступом к портам ввода-вывода либо
+среда, которая эмулирует эти порты. Для демонстрации алгоритма на обычном
+компьютере используйте браузерную модель.
 
 ## Датчики и оповещение
 
@@ -61,3 +97,7 @@
 3. Сравнивает коды АЦП с порогами, формирует состояния ламп вибрации, код ЦАП и
    состояние звукового ключа.
 4. Записывает управляющее слово и подает импульс запуска ЦАП.
+
+![Блок-схема опроса датчиков температуры и вибрации и управления сигнализацией](docs/polling-cycle.svg)
+
+[Исходник PlantUML](docs/polling-cycle.puml)
