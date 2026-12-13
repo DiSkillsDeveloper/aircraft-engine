@@ -25,11 +25,11 @@ To run the simulator locally, open `simulation/index.html` in a browser.
 It uses HTML, CSS, and JavaScript and runs without a server or external
 dependencies.
 
-You can change sensor readings manually. Step (`Шаг`) advances the algorithm
-by one step, and Run (`Пуск`) starts continuous polling. The alarm scenario
-(`Развитие аварии`) runs through the first alert, escalation, partial recovery,
-and a return to normal. The interface displays port bits, ADC and DAC codes,
-the DAC output voltage, and the state of each lamp.
+You can change sensor readings manually. **Step** advances the algorithm by
+one step, and **Run** starts continuous polling. **Alarm scenario** runs
+through the first alert, escalation, partial recovery, and a return to normal.
+The interface displays port bits, ADC and DAC codes, the DAC output voltage,
+and the state of each lamp.
 
 ## Building the control program
 

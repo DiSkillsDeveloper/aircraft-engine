@@ -23,25 +23,25 @@
 
   const portLayout = {
     [ports.temperature]: [
-      ['Резерв', 'reserved', 15, 11],
-      ['ТД', 'temp-input', 10, 0],
+      ['Reserved', 'reserved', 15, 11],
+      ['TS', 'temp-input', 10, 0],
     ],
     [ports.adcInput]: [
-      ['Резерв', 'reserved', 15, 11],
-      ['Готовность АЦП', 'adc-ready', 10],
-      ['Код АЦП', 'adc-code', 9, 0],
+      ['Reserved', 'reserved', 15, 11],
+      ['ADC ready', 'adc-ready', 10],
+      ['ADC code', 'adc-code', 9, 0],
     ],
     [ports.adcOutput]: [
-      ['Резерв', 'reserved', 15, 8],
-      ['ЛТ', 'temp-lamps', 7, 3],
-      ['Запуск АЦП', 'adc-start', 2],
-      ['Канал', 'mux-channel', 1, 0],
+      ['Reserved', 'reserved', 15, 8],
+      ['OL', 'temp-lamps', 7, 3],
+      ['ADC start', 'adc-start', 2],
+      ['Channel', 'mux-channel', 1, 0],
     ],
     [ports.alarm]: [
-      ['ЛВ', 'vibration-lamps', 15, 12],
-      ['Звук', 'sound-control', 11],
-      ['Запуск ЦАП', 'dac-start', 10],
-      ['Код ЦАП', 'dac-code', 9, 0],
+      ['VL', 'vibration-lamps', 15, 12],
+      ['Alarm switch', 'sound-control', 11],
+      ['DAC start', 'dac-start', 10],
+      ['DAC code', 'dac-code', 9, 0],
     ],
   };
 
@@ -63,9 +63,9 @@
     return Array.from({length: temperatureSensorCount}, (_, index) => {
       const row = cloneTemplate('temperature-template');
       const input = row.querySelector('input');
-      const name = `ТД${index + 1}`;
+      const name = `TS${index + 1}`;
       row.querySelector('[data-name]').textContent = name;
-      input.setAttribute('aria-label', `${name}, превышение температуры`);
+      input.setAttribute('aria-label', `${name}, above temperature threshold`);
       container.append(row);
       return input;
     });
@@ -77,16 +77,16 @@
       const input = card.querySelector('input[type=number]');
       const slider = card.querySelector('input[type=range]');
       const meter = card.querySelector('meter');
-      const name = `ДВ${index + 1}`;
+      const name = `VS${index + 1}`;
 
       card.id = `sensor-${index}`;
       card.querySelector('[data-name]').textContent = name;
       input.id = `vibration-value-${index + 1}`;
       card.querySelector('label').htmlFor = input.id;
       for (const control of [input, slider, meter]) control.max = vibrationMax;
-      input.setAttribute('aria-label', `${name}, ввод, мкм/с`);
-      slider.setAttribute('aria-label', `${name}, ползунок`);
-      meter.setAttribute('aria-label', `${name}, измеренная вибрация в мкм/с`);
+      input.setAttribute('aria-label', `${name}, vibration input in µm/s`);
+      slider.setAttribute('aria-label', `${name}, vibration slider`);
+      meter.setAttribute('aria-label', `${name}, sampled vibration in µm/s`);
 
       slider.addEventListener('input', () => { input.value = slider.value; });
       input.addEventListener('input', () => {
@@ -128,7 +128,7 @@
         for (let bit = high; bit >= low; bit--) {
           const bitView = cloneTemplate('port-bit-template');
           bitView.classList.add(style);
-          bitView.title = `Бит ${bit} (${name})`;
+          bitView.title = `Bit ${bit} (${name})`;
           bitView.querySelector('span').textContent = bit;
           bitViews.push({bit, value: bitView.querySelector('b')});
           bits.append(bitView);
@@ -166,7 +166,7 @@
       lamps.forEach(({lamp, state}, index) => {
         const on = Boolean(bits & (1 << index));
         lamp.classList.toggle('on', on);
-        state.textContent = on ? 'Горит' : 'Погашена';
+        state.textContent = on ? 'On' : 'Off';
       });
     };
   }
@@ -180,7 +180,7 @@
     }
 
     const lamps = Array.from({length: count}, (_, index) => addCheckbox(`${prefix}${index + 1}`));
-    const all = addCheckbox(`Все ${prefix}`);
+    const all = addCheckbox('All');
     let requested = lamps.map(() => false);
 
     lamps.forEach((lamp, index) => {
@@ -205,13 +205,13 @@
     const incidentName = incidentButton.textContent;
     let nextIncidentStage;
 
-    const updateTemperatureControls = mountScenarioControls(byId('heat-tests'), 'ЛТ',
+    const updateTemperatureControls = mountScenarioControls(byId('heat-tests'), 'OL',
       temperatureGroups.length, (selection) => {
         stopIncident();
         applyTemperaturePreset(selection);
       });
 
-    const updateVibrationControls = mountScenarioControls(byId('vibration-tests'), 'ЛВ',
+    const updateVibrationControls = mountScenarioControls(byId('vibration-tests'), 'VL',
       vibrationPresets.length, (selection) => {
         stopIncident();
         for (let start = 0; start < channelCount; start += channelsPerGroup) {
@@ -276,7 +276,7 @@
         return;
       }
       nextIncidentStage = 0;
-      incidentButton.textContent = 'Отменить сценарий';
+      incidentButton.textContent = 'Cancel scenario';
     });
     syncTemperatureScenarios();
     syncVibrationScenarios();
@@ -316,10 +316,10 @@
         currentSubstep = substep;
       }
 
-      position.textContent = `Шаг ${stepNumber} из ${cycleStepCount}`;
+      position.textContent = `Step ${stepNumber} of ${cycleStepCount}`;
       chart.dataset.branch = branch ?? '';
       if (channel !== undefined) {
-        channelLabel.textContent = `ДВ${channel + 1}`;
+        channelLabel.textContent = `VS${channel + 1}`;
         channelLabel.hidden = false;
       } else if (phase === 'temperature' || phase === 'alarm') {
         channelLabel.hidden = true;
@@ -350,7 +350,7 @@
         }
         if (audio.context.state !== 'running') await audio.context.resume();
       } catch (error) {
-        console.warn('Не удалось запустить звук модели', error);
+        console.warn('Could not start simulator audio', error);
       }
     }
 
@@ -377,8 +377,8 @@
     toggle.addEventListener('click', () => {
       enabled = !enabled;
       toggle.setAttribute('aria-pressed', String(enabled));
-      toggle.title = enabled ? 'Отключить звук' : 'Включить звук';
-      state.textContent = enabled ? 'Звук включён' : 'Звук выключен';
+      toggle.title = enabled ? 'Mute sound' : 'Unmute sound';
+      state.textContent = enabled ? 'Sound on' : 'Sound off';
       if (enabled) enableAudio();
       updateTone();
     });
@@ -393,7 +393,7 @@
       },
       renderDac({code, voltage: outputVoltage}) {
         dacCode.textContent = `${hex(code, 3)} / ${code}`;
-        dacVoltage.textContent = `${outputVoltage.toFixed(3)} В`;
+        dacVoltage.textContent = `${outputVoltage.toFixed(3)} V`;
         if (outputVoltage === voltage) return;
         voltage = outputVoltage;
         updateTone();
@@ -404,7 +404,7 @@
   function readVibration({input}) {
     if (!input.validity.valid || input.value === '') {
       input.focus();
-      throw new Error(`Введите целое значение вибрации от 0 до ${vibrationMax} мкм/с.`);
+      throw new Error(`Enter a whole number from 0 to ${vibrationMax} µm/s.`);
     }
     return input.valueAsNumber;
   }
@@ -417,8 +417,8 @@
     const temperatureInputs = mountTemperatureSensors(byId('temperature'));
     const vibrationSensors = mountVibrationSensors(byId('vibration'));
     const renderPorts = mountPorts(byId('ports'));
-    const renderHeatLamps = mountLampGroup(byId('heat-lamps'), 'ЛТ', temperatureGroups.length);
-    const renderVibrationLamps = mountLampGroup(byId('vibration-lamps'), 'ЛВ', vibrationPresets.length);
+    const renderHeatLamps = mountLampGroup(byId('heat-lamps'), 'OL', temperatureGroups.length);
+    const renderVibrationLamps = mountLampGroup(byId('vibration-lamps'), 'VL', vibrationPresets.length);
     const renderFlow = createFlowView();
     const sound = createSoundPanel();
 
@@ -455,7 +455,7 @@
     function setRunning(value) {
       running = value;
       clearTimeout(timer);
-      run.textContent = value ? 'Пауза' : 'Пуск';
+      run.textContent = value ? 'Pause' : 'Run';
       run.setAttribute('aria-pressed', String(value));
       step.disabled = value;
     }
