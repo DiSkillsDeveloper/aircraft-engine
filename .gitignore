@@ -1,0 +1,11 @@
+# Build outputs
+/main
+/main.o
+
+# Core dumps
+/core
+/core.[0-9]*
+
+# Temporary files
+/tmp/*
+!/tmp/task.pdf
