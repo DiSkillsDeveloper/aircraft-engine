@@ -19,7 +19,7 @@ indicator lamps and an audible alarm.
 
 The project was developed using vibe coding with OpenAI Codex.
 
-[Project report (PDF, in Russian)](report.pdf)
+[Project report (PDF, in Russian)](docs/report.pdf)
 
 ## Browser simulator
 
