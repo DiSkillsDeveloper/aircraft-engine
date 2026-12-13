@@ -48,45 +48,48 @@ the control logic on a regular computer.
 
 Each of the 11 digital temperature sensors outputs `1` when the temperature
 at its location exceeds the threshold. An overheat lamp turns on when all
-sensors in its group have triggered. The lamp labels match the simulator.
+sensors in its group have triggered.
 
-| Lamp | Temperature sensors |
-| ---- | ------------------- |
-| ЛТ1  | 1, 2, 10, 11        |
-| ЛТ2  | 3, 4, 5, 6          |
-| ЛТ3  | 5, 6, 9, 10, 11     |
-| ЛТ4  | 4, 5, 6, 7, 8, 11   |
-| ЛТ5  | 1, 7, 8, 9, 11      |
+| Lamp | Temperature sensors           |
+| ---- | ----------------------------- |
+| OL1  | TS1, TS2, TS10, TS11          |
+| OL2  | TS3, TS4, TS5, TS6            |
+| OL3  | TS5, TS6, TS9, TS10, TS11     |
+| OL4  | TS4, TS5, TS6, TS7, TS8, TS11 |
+| OL5  | TS1, TS7, TS8, TS9, TS11      |
 
 Four analog sensors measure vibration velocity from 0 to 1100 µm/s. Their
 0 to 250 mV signals pass through a multiplexer and an amplifier with a gain
 of 8 before reaching a shared 10-bit ADC with a 0 to 2 V input range.
 
-A 10-bit DAC drives the audible alarm and has a nominal output range of 8 to 24 V.
+A 10-bit DAC drives the audible alarm and has a nominal output range
+of 8 to 24 V.
 
 | Vibration sensors | Vibration velocity, µm/s | Lamp | Target alarm voltage, V |
-| ----------------- | ------------------------- | ---- | ----------------------- |
-| 1 or 2            | 200 to 450, inclusive     | ЛВ1  | 15.6                    |
-| 1 or 2            | Above 450                 | ЛВ2  | 19.2                    |
-| 3 or 4            | 400 to 810, inclusive     | ЛВ3  | 19.2                    |
-| 3 or 4            | Above 810                 | ЛВ4  | 22.8                    |
+| ----------------- | ------------------------ | ---- | ----------------------- |
+| VS1 or VS2        | 200 to 450, inclusive    | VL1  | 15.6                    |
+| VS1 or VS2        | Above 450                | VL2  | 19.2                    |
+| VS3 or VS4        | 400 to 810, inclusive    | VL3  | 19.2                    |
+| VS3 or VS4        | Above 810                | VL4  | 22.8                    |
 
 The program evaluates each reading independently. If two sensors in one group
 fall into different alarm ranges, both corresponding lamps turn on and the
 higher voltage is selected. If both groups trigger, the program uses the
-maximum DAC code `0x3FF` for the 24 V target. The audible alarm switch stays
+maximum DAC code `03FFh` for the 24 V target. The audible alarm switch stays
 open when there is no vibration alert.
 
 ## I/O interface
 
 The I/O interface uses four 16-bit ports. Bit numbering starts at zero.
 
-| Address | Direction | Bit assignments |
-| ------- | --------- | --------------- |
-| `0x300` | Input     | Temperature sensor states (0-10), reserved (11-15) |
-| `0x301` | Input     | ADC code (0-9), ADC ready flag (10), reserved (11-15) |
-| `0x302` | Output    | Multiplexer channel (0-1), ADC start pulse (2), overheat lamps (3-7), reserved (8-15) |
-| `0x303` | Output    | DAC code (0-9), DAC start pulse (10), audible alarm switch (11), vibration lamps (12-15) |
+| Address | Direction | Bit assignments                                                                  |
+| ------- | --------- | -------------------------------------------------------------------------------- |
+| `300h`  | Input     | Temperature sensors (10...0), reserved (15...11)                                 |
+| `301h`  | Input     | ADC code (9...0), ready flag (10), reserved (15...11)                            |
+| `302h`  | Output    | Channel select (1...0), ADC start (2), overheat lamps (7...3), reserved (15...8) |
+| `303h`  | Output    | DAC code (9...0), DAC start (10), alarm switch (11), vibration lamps (15...12)   |
+
+![Hardware interface block diagram showing the sensors, I/O ports, and alarm outputs](docs/hardware-interface.svg)
 
 ## Polling cycle
 
@@ -102,5 +105,3 @@ switch, and clears both converter start signals. It then repeats these steps.
 4. Write the control word and send the DAC start pulse.
 
 ![Flowchart of the temperature and vibration polling cycle and alarm logic](docs/polling-cycle.svg)
-
-[PlantUML source](docs/polling-cycle.puml)
